@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Environment
+.env
+
+# Node (dashboard, from Milestone 6)
+node_modules/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store

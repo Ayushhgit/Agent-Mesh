@@ -1,0 +1,346 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* AgentMesh ops board.
+
+   Air-traffic flight-strip metaphor: instrument modules up top, bays of
+   strips below, hard 1px rules, stencil labels, mono data. Chrome is
+   strictly monochrome — color exists only as state (live / busy / waiting /
+   contention / offline). Night board is graphite, not navy; day board is
+   cool paper grey. */
+:root {
+  --bg: #e6e7ea;
+  --surface: #f0f1f3; /* bay */
+  --strip: #f9fafb; /* strip face */
+  --line: #c2c6ce; /* hard rule */
+  --line-soft: #d9dce1;
+  --ink: #17191d;
+  --muted: #656c76;
+
+  --live: #0b8a61;
+  --live-soft: #0b8a6124;
+  --busy: #9c6900;
+  --waiting: #6750c5;
+  --contention: #c53528;
+  --offline: #969da6;
+}
+
+.dark {
+  --bg: #0d0f11;
+  --surface: #131518;
+  --strip: #17191d;
+  --line: #2c3037;
+  --line-soft: #212429;
+  --ink: #e6e8ea;
+  --muted: #8a9199;
+
+  --live: #34d69c;
+  --live-soft: #34d69c1f;
+  --busy: #eda63d;
+  --waiting: #9d86ea;
+  --contention: #ff6a55;
+  --offline: #525860;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-strip: var(--strip);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-live: var(--live);
+  --color-live-soft: var(--live-soft);
+  --color-busy: var(--busy);
+  --color-waiting: var(--waiting);
+  --color-contention: var(--contention);
+  --color-offline: var(--offline);
+
+  --font-display: "Barlow Condensed", "Inter", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+body {
+  @apply bg-bg font-sans text-ink antialiased;
+  /* Plotting grid + a soft vignette so the board has depth, not flatness. */
+  background-image:
+    radial-gradient(
+      ellipse 120% 90% at 50% 0%,
+      transparent 55%,
+      color-mix(in srgb, var(--ink) 5%, transparent) 100%
+    ),
+    radial-gradient(
+      color-mix(in srgb, var(--line) 60%, transparent) 1px,
+      transparent 1px
+    );
+  background-size:
+    100% 100%,
+    22px 22px;
+  background-attachment: fixed;
+}
+
+@layer components {
+  /* ---- bays: sections of the board ---------------------------------- */
+  .bay {
+    @apply border border-line bg-surface;
+    border-top: 2px solid var(--ink);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--strip) 70%, transparent);
+  }
+  .bay-head {
+    @apply flex items-baseline gap-2.5 px-4 pt-2.5 pb-2;
+  }
+  .bay-code {
+    @apply border border-line px-1 font-mono text-[9px] leading-4 tracking-[0.18em] text-muted;
+  }
+  .bay-label {
+    @apply font-display text-[16px] leading-none font-bold tracking-[0.2em] text-ink uppercase;
+  }
+  .bay-lead {
+    /* dotted leader line between label and count, like a printed form */
+    @apply mx-1 flex-1 self-center;
+    border-bottom: 1px dotted color-mix(in srgb, var(--line) 85%, transparent);
+  }
+  .bay-count {
+    @apply font-mono text-[11px] tracking-wider text-muted uppercase tabular-nums;
+  }
+  .bay-body {
+    @apply border-t border-line;
+  }
+
+  /* ---- strips: one entity pinned to the board ----------------------- */
+  .strip {
+    @apply relative border-b border-line-soft bg-strip py-2.5 pr-3.5 pl-4 transition-colors last:border-b-0;
+  }
+  .strip:hover {
+    background-color: color-mix(in srgb, var(--strip) 88%, var(--ink) 5%);
+  }
+  .strip-tab {
+    @apply absolute top-0 bottom-0 left-0 w-[3px] transition-all;
+  }
+  .strip:hover .strip-tab {
+    width: 5px;
+  }
+
+  /* ---- instrument modules (the overview cluster) -------------------- */
+  .module {
+    @apply relative border border-line bg-surface px-4 py-3;
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--strip) 70%, transparent);
+  }
+  .module::before,
+  .module::after {
+    content: "";
+    position: absolute;
+    width: 9px;
+    height: 9px;
+  }
+  .module::before {
+    top: -1px;
+    left: -1px;
+    border-top: 2px solid var(--ink);
+    border-left: 2px solid var(--ink);
+  }
+  .module::after {
+    right: -1px;
+    bottom: -1px;
+    border-right: 2px solid var(--ink);
+    border-bottom: 2px solid var(--ink);
+  }
+  .eyebrow {
+    @apply font-mono text-[9px] tracking-[0.24em] text-muted uppercase;
+  }
+  .numeral {
+    @apply font-display text-[44px] leading-none font-bold tracking-tight tabular-nums;
+  }
+  .module-sub {
+    @apply mt-1 font-mono text-[10px] text-muted tabular-nums;
+  }
+
+  /* ---- tags: rectangular state markers, never pills ----------------- */
+  .tag {
+    @apply inline-flex items-center gap-1 rounded-[2px] border px-1.5 py-px font-mono text-[10px] leading-4 tracking-wider uppercase;
+  }
+
+  .bay-empty {
+    @apply m-3 border border-dashed border-line py-6 text-center font-mono text-[10px] tracking-[0.26em] text-muted uppercase;
+  }
+
+  /* Live phosphor: state that is *on* glows faintly. */
+  .glow-live {
+    text-shadow:
+      0 0 10px var(--live-soft),
+      0 0 24px var(--live-soft);
+  }
+
+  /* Hazard tape: exclusive holds and blocked work get striped edge tabs. */
+  .tab-hazard {
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--contention) 0 4px,
+      color-mix(in srgb, var(--contention) 25%, transparent) 4px 8px
+    );
+  }
+  .tab-hazard-wait {
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--waiting) 0 4px,
+      color-mix(in srgb, var(--waiting) 25%, transparent) 4px 8px
+    );
+  }
+
+  /* ---- the scope: rotating radar sweep with agent blips -------------- */
+  .scope {
+    @apply relative aspect-square overflow-hidden rounded-full border border-line;
+    background:
+      radial-gradient(
+        circle,
+        transparent 0%,
+        color-mix(in srgb, var(--live) 4%, transparent) 100%
+      ),
+      var(--strip);
+  }
+  .scope-ring {
+    @apply pointer-events-none absolute rounded-full border;
+    border-color: color-mix(in srgb, var(--line) 70%, transparent);
+  }
+  .scope-axis {
+    @apply pointer-events-none absolute;
+    background: color-mix(in srgb, var(--line) 55%, transparent);
+  }
+  .scope-sweep {
+    @apply pointer-events-none absolute inset-0 rounded-full;
+    background: conic-gradient(
+      from 0deg,
+      transparent 0deg 290deg,
+      color-mix(in srgb, var(--live) 14%, transparent) 330deg,
+      color-mix(in srgb, var(--live) 45%, transparent) 359deg,
+      var(--live) 360deg
+    );
+    animation: scope-sweep 5s linear infinite;
+  }
+  @keyframes scope-sweep {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .scope-blip {
+    @apply absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full;
+    box-shadow: 0 0 8px 2px var(--live-soft);
+  }
+}
+
+/* CRT scanlines over the night board only — atmosphere, never legibility. */
+.dark .scanlines {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0 3px,
+    rgb(0 0 0 / 0.06) 3px 4px
+  );
+}
+
+/* Strips slide onto the board. */
+@keyframes strip-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.strip {
+  animation: strip-in 0.28s ease-out both;
+}
+.bay-body .strip:nth-child(2) {
+  animation-delay: 40ms;
+}
+.bay-body .strip:nth-child(3) {
+  animation-delay: 80ms;
+}
+.bay-body .strip:nth-child(4) {
+  animation-delay: 120ms;
+}
+.bay-body .strip:nth-child(5) {
+  animation-delay: 160ms;
+}
+.bay-body .strip:nth-child(n + 6) {
+  animation-delay: 200ms;
+}
+
+/* Numerals pop when their value changes (remounted via key). */
+@keyframes num-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+.num-pop {
+  display: inline-block;
+  animation: num-pop 0.35s ease-out both;
+}
+
+/* The wire: pulses when an event arrives. */
+@keyframes wire-pulse {
+  0% {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+.wire-pulse {
+  animation: wire-pulse 0.9s ease-out;
+  transform-origin: left;
+  box-shadow: 0 0 14px 1px var(--live);
+}
+
+/* Presence dot breathing for alive agents. */
+@keyframes breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--live-soft);
+  }
+  50% {
+    box-shadow: 0 0 6px 4px var(--live-soft);
+  }
+}
+.dot-alive {
+  animation: breathe 2.4s ease-in-out infinite;
+}
+
+/* Quiet scrollbars inside bays. */
+.scroll-quiet {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.scroll-quiet::-webkit-scrollbar {
+  width: 6px;
+}
+.scroll-quiet::-webkit-scrollbar-thumb {
+  background: var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wire-pulse,
+  .dot-alive,
+  .scope-sweep,
+  .strip,
+  .num-pop {
+    animation: none;
+  }
+}

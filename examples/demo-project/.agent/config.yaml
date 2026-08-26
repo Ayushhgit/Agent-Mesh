@@ -1,0 +1,14 @@
+# AgentMesh project marker — the ONLY thing AgentMesh puts in your repository.
+# Coding agents (via their AgentMesh adapter) read this file to discover the
+# coordinator and join the right project.
+
+project:
+  # Stable identifier for this project on the coordinator.
+  id: demo-project
+  name: Demo Project
+
+coordinator:
+  url: http://localhost:8400
+  # API keys are never stored in the repo — agents read them from the
+  # environment variable named here (auth lands in a later milestone).
+  api_key_env: AGENTMESH_API_KEY
